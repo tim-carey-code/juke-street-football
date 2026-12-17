@@ -28,6 +28,7 @@ const STIFF_FULL := 0.45      # hold this long to flatten a big defender
 const STIFF_COOLDOWN := 0.9
 const STUMBLE_TIME := 2.5     # a second hit inside this window puts you down
 const COMBO_TIME := 4.5
+const SURVIVE_BONUS := 2000    # x multiplier, for lasting to the whistle
 const CARRIER_R := 4.5
 
 const TYPES := {
@@ -69,6 +70,7 @@ var stiff_cd := 0.0
 var stiff_power := 0.0
 var stumble_t := 0.0
 var end_reason := ""
+var survive_bonus := 0
 var defenders: Array[Defender] = []
 var events: Array = []
 var wave_t := 0.7
@@ -88,6 +90,7 @@ func reset(seed_value: int = -1) -> void:
 	level = 1
 	score = 0
 	end_reason = ""
+	survive_bonus = 0
 	for k in stats:
 		stats[k] = 0
 	_reset_field()
@@ -220,6 +223,8 @@ func step(dt: float) -> void:
 		events.append({"type": "tick"})
 	if time_left <= 0.0:
 		events.append({"type": "whistle"})
+		survive_bonus = SURVIVE_BONUS * multiplier()
+		score += survive_bonus
 		_finish("TIME!")
 		return
 

@@ -2,6 +2,7 @@ extends Node2D
 ## Input, drawing, sound and feel. Rules live in sim.gd.
 
 const Sim := preload("res://scripts/sim.gd")
+const BEST_PATH := "user://best.save"   # the browser keeps this between visits
 const TAP_TIME := 0.2         # shorter press = tap, longer = hold
 const TAP_SLOP := 9.0         # px a tap may wander
 const STICK_R := 16.0         # drag distance for full speed
@@ -24,10 +25,13 @@ var flash := 0.0
 var duck := 0.0
 var slowmo := 0.0
 var over_t := 0.0
+var best := 0
+var new_best := false
 var paused := false
 var banner := ""
 var banner_t := 0.0
 var particles: Array = []      # {p, v, life, col, size}
+var confetti: Array = []       # {p, v, col}, screen space, over the results panel
 var bursts: Array = []         # {p, t}
 var popups: Array = []         # {p, t, text, col}
 var hit_flash := {}            # defender id (0 = carrier) -> seconds
@@ -63,8 +67,25 @@ func _ready() -> void:
 	add_child(music)
 	sim.pos = Vector2(Sim.FIELD_W * 0.5, Sim.START_Y)
 	_web_debug = OS.has_feature("web") and str(JavaScriptBridge.eval("location.search", true)).contains("debug")
+	best = _load_best()
 	get_window().size_changed.connect(_fit)
 	_fit()
+
+
+## Personal best. A missing or unreadable save just means zero.
+func _load_best() -> int:
+	var f := FileAccess.open(BEST_PATH, FileAccess.READ)
+	return maxi(f.get_as_text().to_int(), 0) if f else 0
+
+
+func _record_score() -> void:
+	new_best = sim.score > best and best > 0     # the first run has nothing to beat
+	if sim.score <= best:
+		return
+	best = sim.score
+	var f := FileAccess.open(BEST_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(str(best))
 
 
 ## Low-res canvas: whole-number upscaling where it fits well, filling the window.
@@ -130,6 +151,7 @@ func _start() -> void:
 	steer_id = -100
 	space_t = -1.0
 	particles.clear()
+	confetti.clear()
 	bursts.clear()
 	popups.clear()
 	hit_flash.clear()
@@ -222,6 +244,11 @@ func _process(delta: float) -> void:
 		_handle_events()
 		if sim.phase == "over":
 			over_t += dt
+		for c in confetti:          # keeps falling for as long as the panel is up
+			c.p.y += c.v * dt
+			c.p.x += sin(clock * 3.0 + c.v) * 12.0 * dt
+			if c.p.y > view.y:
+				c.p.y = -4.0
 		shake = move_toward(shake, 0.0, dt * 14.0)
 		flash = move_toward(flash, 0.0, dt * 3.5)
 		duck = move_toward(duck, 0.0, dt * 0.8)
@@ -240,7 +267,7 @@ func _publish_debug() -> void:
 	var list := []
 	for d in sim.defenders:
 		list.append([d.kind, d.state, roundf(d.pos.x - sim.pos.x), roundf(d.pos.y - sim.pos.y)])
-	var state := {"phase": sim.phase, "time": sim.time_left, "score": sim.score, "x": sim.pos.x, "y": sim.pos.y,
+	var state := {"phase": sim.phase, "time": sim.time_left, "score": sim.score, "best": best, "x": sim.pos.x, "y": sim.pos.y,
 		"level": sim.level, "action": sim.action, "paused": paused, "stats": sim.stats, "defenders": list,
 		"fps": Engine.get_frames_per_second(), "view": [view.x, view.y]}
 	JavaScriptBridge.eval("window.jukeState=%s" % JSON.stringify(state), true)
@@ -336,8 +363,18 @@ func _handle_events() -> void:
 			"over":
 				over_t = 0.0
 				touches.clear()
+				_record_score()
 				space_t = -1.0
+				if _survived():
+					_sfx("touchdown", 1.0, 2.0)
+					for i in 90:
+						confetti.append({"p": Vector2(randf() * view.x, randf_range(-view.y, 0.0)),
+							"v": randf_range(35.0, 75.0), "col": ["orange", "teal", "flash", "paint"][i % 4]})
 	sim.events.clear()
+
+
+func _survived() -> bool:
+	return sim.phase == "over" and sim.end_reason == "TIME!"
 
 
 func navigator_can_vibrate() -> bool:
@@ -456,7 +493,7 @@ func _draw_field() -> void:
 			draw_rect(Rect2(post - 2, gy, 4, 3), pal.paint)
 			if h % 3 != 0:
 				var who := h % 8
-				var cheer := 1 if int(clock * (6.0 if sim.phase == "td" else 2.5) + h) % 2 == 0 else 0
+				var cheer := 1 if int(clock * (7.0 if sim.phase == "td" or _survived() else 2.5) + h) % 2 == 0 else 0
 				var nx := edge - 16.0 - (h / 7) % 3 if side < 0 else edge + 2.0 + (h / 7) % 3
 				draw_texture_rect_region(tex.neighbours, Rect2(nx, gy, 16, 20), Rect2(who * 16, cheer * 20, 16, 20))
 			else:
@@ -551,9 +588,9 @@ func _draw_carrier() -> void:
 	elif sim.phase == "down" or (sim.phase == "over" and sim.end_reason == "TACKLED!"):
 		anim = "tackled"
 		frame = 2 if sim.phase == "over" else clampi(int((1.0 - sim.phase_t) * 8.0), 0, 2)
-	elif sim.phase == "over":
-		anim = "idle"
-		frame = 0
+	elif sim.phase == "over":        # made it: bouncing, facing the crowd
+		anim = "hurdle"
+		frame = int(clock * 6.0) % 3
 		up = false
 	elif sim.phase == "td":
 		anim = "hurdle"
@@ -632,6 +669,8 @@ func _draw_hud() -> void:
 		draw_rect(Rect2(left, view.y * 0.1, wide, 66), Color(pal.outline, 0.85))
 		_text("JUKE STREET", Vector2(cx, view.y * 0.1 + 8), "orange", 2)
 		_text("FOOTBALL", Vector2(cx, view.y * 0.1 + 28), "teal", 3)
+		if best > 0:
+			_text("BEST %d" % best, Vector2(cx, view.y * 0.1 + 54), "flash")
 		var y := view.y * 0.78
 		draw_rect(Rect2(cx - 78, y - 6, 156, 54), pal.outline)
 		var touch := DisplayServer.is_touchscreen_available()
@@ -643,16 +682,30 @@ func _draw_hud() -> void:
 	if sim.phase == "over":
 		draw_rect(Rect2(Vector2.ZERO, view), Color(pal.outline, 0.55))
 		var y := floorf(view.y * 0.24)
-		draw_rect(Rect2(cx - 72, y, 144, 118), Color(pal.outline, 0.92))
+		var extra := 24.0 if _survived() else 0.0     # room for the taller headline
+		draw_rect(Rect2(cx - 72, y, 144, 130 + extra), Color(pal.outline, 0.92))
 		draw_rect(Rect2(cx - 72, y, 144, 2), pal.orange)
-		_text(sim.end_reason, Vector2(cx, y + 10), "orange", 2)
+		if _survived():
+			_text("YOU", Vector2(cx, y + 9), "flash", 2)
+			_text("SURVIVED!", Vector2(cx, y + 27), "flash" if int(clock * 4.0) % 2 == 0 else "orange", 2)
+			y += extra
+		else:
+			_text(sim.end_reason, Vector2(cx, y + 10), "orange", 2)
 		_text("SCORE", Vector2(cx, y + 32), "paint")
 		_text(str(sim.score), Vector2(cx, y + 43), "flash", 3)
 		_text("TOUCHDOWNS %d" % sim.stats.td, Vector2(cx, y + 72), "teal")
+		if _survived():
+			_text("SURVIVAL BONUS +%d" % sim.survive_bonus, Vector2(cx, y + 21), "paint")
 		_text("BROKEN %d  DODGED %d" % [sim.stats["break"], sim.stats.dodge], Vector2(cx, y + 84), "paint")
+		if new_best:
+			_text("NEW BEST!", Vector2(cx, y + 98), "flash" if int(clock * 4.0) % 2 == 0 else "orange")
+		else:
+			_text("BEST %d" % best, Vector2(cx, y + 98), "paint")
 		if over_t > 0.6 and int(clock * 2.0) % 2 == 0:
 			_text("TAP TO RUN IT BACK" if DisplayServer.is_touchscreen_available() else "SPACE TO RUN IT BACK",
-				Vector2(cx, y + 102), "flash")
+				Vector2(cx, y + 115), "flash")
+	for c in confetti:
+		draw_rect(Rect2(c.p.round(), Vector2(2, 2)), pal[c.col])
 	if paused:
 		draw_rect(Rect2(Vector2.ZERO, view), Color(pal.outline, 0.6))
 		_text("PAUSED", Vector2(cx, view.y * 0.4), "paint", 2)

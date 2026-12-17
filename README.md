@@ -5,6 +5,7 @@
 **Controls.** Arrows/WASD or drag: steer (up sprints, down slows). Tap Space or
 the screen: juke, or hurdle when a defender dives. Hold, then let go near a
 defender: stiff-arm (hold longer to flatten a big one). A quick flick jukes that way.
+Last the full 60 seconds for a survival bonus. Your best score is saved in the browser.
 
 ## Commands
 

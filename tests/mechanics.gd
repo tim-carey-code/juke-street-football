@@ -103,5 +103,6 @@ func _init() -> void:
 	for i in 30:
 		s.step(DT)
 	_check(s.phase == "over" and s.end_reason == "TIME!", "clock running out ends the run")
+	_check(s.survive_bonus == 2000 and s.score >= 2000, "lasting to the whistle pays the survival bonus")
 	print("FAILED %d" % failed if failed else "all passed")
 	quit(1 if failed else 0)
