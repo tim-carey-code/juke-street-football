@@ -40,6 +40,7 @@ var hit_flash := {}            # defender id (0 = carrier) -> seconds
 var touches := {}
 var steer_id := -100
 var space_t := -1.0
+var last_input := ""           # "", touch or keys: wording follows what the player uses
 var _web_debug := false
 
 
@@ -111,6 +112,10 @@ func _notification(what: int) -> void:
 # ------------------------------------------------------------------ input
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch or event is InputEventMouseButton:
+		last_input = "touch"
+	elif event is InputEventKey:
+		last_input = "keys"
 	if event is InputEventScreenTouch:
 		_pointer(event.index, event.position, event.pressed, event.canceled)
 	elif event is InputEventScreenDrag:
@@ -502,7 +507,7 @@ func _draw_field() -> void:
 func _draw_yards(cy: float) -> void:
 	## Wider screens see the block behind the sidelines: houses and a few stragglers.
 	var reach := (view.x - Sim.FIELD_W) * 0.5 - 24.0
-	if reach <= 4.0:
+	if reach <= 30.0:            # a thinner strip only shows odd slivers of roof
 		return
 	var first := int(floorf(cy / 64.0)) - 1
 	for k in range(first, first + int(view.y / 64.0) + 3):
@@ -673,12 +678,12 @@ func _draw_hud() -> void:
 			_text("BEST %d" % best, Vector2(cx, view.y * 0.1 + 54), "flash")
 		var y := view.y * 0.78
 		draw_rect(Rect2(cx - 78, y - 6, 156, 54), pal.outline)
-		var touch := DisplayServer.is_touchscreen_available()
-		_text("DRAG TO MOVE" if touch else "ARROWS / WASD", Vector2(cx, y), "paint")
-		_text("TAP: JUKE / HURDLE" if touch else "SPACE: JUKE / HURDLE", Vector2(cx, y + 11), "paint")
+		# Nothing pressed yet, so explain both ways to play.
+		_text("DRAG OR ARROWS: MOVE", Vector2(cx, y), "paint")
+		_text("TAP OR SPACE: JUKE", Vector2(cx, y + 11), "paint")
 		_text("HOLD + LET GO: STIFF ARM", Vector2(cx, y + 22), "paint")
 		if int(clock * 2.0) % 2 == 0:
-			_text("TAP TO START" if touch else "PRESS SPACE", Vector2(cx, y + 36), "flash")
+			_text("TAP OR PRESS SPACE", Vector2(cx, y + 36), "flash")
 	if sim.phase == "over":
 		draw_rect(Rect2(Vector2.ZERO, view), Color(pal.outline, 0.55))
 		var y := floorf(view.y * 0.24)
@@ -702,7 +707,7 @@ func _draw_hud() -> void:
 		else:
 			_text("BEST %d" % best, Vector2(cx, y + 98), "paint")
 		if over_t > 0.6 and int(clock * 2.0) % 2 == 0:
-			_text("TAP TO RUN IT BACK" if DisplayServer.is_touchscreen_available() else "SPACE TO RUN IT BACK",
+			_text("SPACE TO RUN IT BACK" if last_input == "keys" else "TAP TO RUN IT BACK",
 				Vector2(cx, y + 115), "flash")
 	for c in confetti:
 		draw_rect(Rect2(c.p.round(), Vector2(2, 2)), pal[c.col])

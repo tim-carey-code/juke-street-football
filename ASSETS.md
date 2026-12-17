@@ -12,6 +12,8 @@ this project by the scripts listed (no samples, no traced or downloaded images).
 | `assets/sprites/neighbours.png`, `houses.png`, `props.png` | `tools/gen_sprites.py` | Original, generated |
 | `assets/sprites/font.png` (5x7 pixel font), `icon.png` (also the loading image) | `tools/gen_sprites.py` | Original, generated |
 | `assets/sprites/sprites.json` | `tools/gen_sprites.py` | Frame metadata |
+| `crazygames/cover_{landscape,portrait,square}.png` (art and lettering) | `tools/gen_covers.py` | Original, generated |
+| `crazygames/preview_{landscape,portrait}.mp4` | `tools/make_videos.sh 123 241` (bot-played capture of the game, cover as first frame) | Original, captured |
 | `assets/audio/music.wav` (8-bar loop, 128 BPM) | `tools/gen_audio.py` | Original composition, synthesised |
 | `assets/audio/{juke,hurdle,stiff,bump,crunch,combo,tick,whistle,cheer,touchdown}.wav` | `tools/gen_audio.py` | Original, synthesised |
 
