@@ -23,7 +23,7 @@ this project by the scripts listed (no samples, no traced or downloaded images).
 |---|---|---|
 | `assets/palette.json` | Hand-written. Asphalt, paint, teal, orange, outline and flash are from the brief; the 3 skin tones, 2 blues and 2 purples were chosen for this project | Original |
 | Lines, rings, particles, HUD boxes, sidewalk and fences | Drawn at runtime by `scripts/game.gd` from the palette | Original |
-| Game engine (`index.wasm`) | Godot 4.8-stable, built from source by `tools/build_engine.sh` | MIT, `GODOT_LICENSE.txt` ships in the build |
+| Game engine (`index.wasm`) | Godot 4.8-stable, built from source by `tools/build_engine.sh` | MIT, `GODOT_LICENSE.txt` ships in the build. Notices for libraries inside the engine ship as `THIRD_PARTY_NOTICES.txt` |
 | Web loader (`index.html`, `index.js`, audio worklets) | Godot 4.8 export template | MIT, as above |
 
 Team colours use half-transparency of palette colours for shadows, after-images
