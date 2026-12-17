@@ -1,0 +1,53 @@
+{
+ "frame": 24,
+ "rows_per_facing": 7,
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 2,
+   "fps": 3
+  },
+  "run": {
+   "row": 1,
+   "frames": 4,
+   "fps": 12
+  },
+  "juke": {
+   "row": 2,
+   "frames": 4,
+   "fps": 16
+  },
+  "stiff": {
+   "row": 3,
+   "frames": 2,
+   "fps": 10
+  },
+  "hurdle": {
+   "row": 4,
+   "frames": 3,
+   "fps": 8
+  },
+  "tackled": {
+   "row": 5,
+   "frames": 3,
+   "fps": 10
+  },
+  "flash": {
+   "row": 6,
+   "frames": 1,
+   "fps": 1
+  }
+ },
+ "font": {
+  "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!:+-./'?",
+  "w": 6,
+  "h": 7,
+  "colours": [
+   "paint",
+   "outline",
+   "flash",
+   "orange",
+   "teal"
+  ]
+ }
+}

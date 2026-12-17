@@ -11,6 +11,10 @@
 # Export output
 build/
 
+# Locally built engine template (tools/build_engine.sh)
+.templates/
+.certs/
+
 # Secrets
 .env
 export_credentials.cfg
