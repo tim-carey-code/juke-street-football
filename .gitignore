@@ -1,0 +1,16 @@
+# Third-party agent skills (sources pinned in skills-lock.json)
+.agents/skills/
+.claude/skills/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Godot
+.godot/
+
+# Export output
+build/
+
+# Secrets
+.env
+export_credentials.cfg
